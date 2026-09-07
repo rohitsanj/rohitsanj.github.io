@@ -1,6 +1,7 @@
 ---
 title: Unit Testing Jupyter Notebooks
 layout: post
+published: false
 ---
 
 TLDR: We built a library called [testbook](https://github.com/nteract/testbook) for unit testing notebooks.

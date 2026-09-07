@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAP 140 Two Axis — Autopilot Simulator</title>
+<style>
+:root{
+  --panel:#212429;
+  --panel-2:#191b1f;
+  --bezel:#33363d;
+  --bezel-hi:#4b4f58;
+  --bezel-lo:#111316;
+  --lcd:#12100d;
+  --lit:#ff8c17;
+  --lit-dim:#3a2610;
+  --key:#c6c5bf;
+  --key-lo:#8d8c86;
+  --key-txt:#17181a;
+  --key-on:#ffd018;
+  --warn:#e63019;
+  --ink:#d8d9d6;
+  --ink-dim:#7e8288;
+  --rule:#33373d;
+  --cyan:#7fd4e8;
+  --mag:#e88ac8;
+  --yel:#f2d24b;
+  --org:#f2903a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1200px 700px at 50% -10%, #2b2f36 0%, #16181c 60%, #0e1013 100%);
+  color:var(--ink);
+  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  font-size:14px;
+  line-height:1.5;
+  min-height:100vh;
+  padding:26px 18px 70px;
+}
+.wrap{max-width:1180px;margin:0 auto}
+
+header.masthead{
+  display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+  border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:26px;
+}
+header.masthead h1{
+  font-family:"Helvetica Neue Condensed","Arial Narrow",Arial,sans-serif;
+  font-stretch:condensed;
+  font-size:23px;font-weight:700;letter-spacing:.02em;margin:0;color:#eceae5;
+}
+header.masthead p{margin:0;color:var(--ink-dim);font-size:13px}
+
+/* ---------------- the unit ---------------- */
+.unit-stage{display:flex;justify-content:center;margin-bottom:28px}
+.unit{
+  width:100%;max-width:880px;
+  background:linear-gradient(#3c4047,#2a2d33 42%,#232629);
+  border:1px solid #0c0d0f;
+  border-radius:5px;
+  padding:9px;
+  box-shadow:0 1px 0 rgba(255,255,255,.10) inset,
+             0 -1px 0 rgba(0,0,0,.55) inset,
+             0 18px 40px rgba(0,0,0,.55);
+}
+.unit-inner{
+  background:linear-gradient(#2c2f35,#22252a);
+  border:1px solid #0a0b0d;border-radius:3px;
+  padding:10px 12px 11px;
+  display:grid;grid-template-columns:88px 1fr auto;gap:11px;align-items:stretch;
+}
+.brand{display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 3px}
+.brand .bk{
+  font-family:"Helvetica Neue Condensed","Arial Narrow",Arial,sans-serif;
+  font-stretch:condensed;font-weight:700;font-size:10px;letter-spacing:.01em;
+  color:#e7e6e2;background:#111;padding:2px 4px;border-radius:2px;display:inline-block;
+  font-style:italic;
+}
+.brand .model{font-family:"Arial Narrow",Arial,sans-serif;font-size:11px;font-weight:700;color:#dcdbd6;margin-top:3px;letter-spacing:.04em}
+.annuncs{display:flex;gap:9px;align-items:center}
+.annunc{display:flex;flex-direction:column;align-items:center;gap:2px}
+.annunc i{
+  width:11px;height:11px;border-radius:50%;
+  background:#2a1210;border:1px solid #000;display:block;
+  box-shadow:0 0 0 1px rgba(255,255,255,.05) inset;
+}
+.annunc.on i{background:var(--warn);box-shadow:0 0 9px rgba(230,48,25,.9)}
+.annunc span{font-size:9px;color:#9a9c9e;font-weight:700}
+
+.screen{
+  background:linear-gradient(#151310,#0d0b09);
+  border:1px solid #000;border-radius:2px;
+  box-shadow:0 2px 7px rgba(0,0,0,.75) inset;
+  padding:7px 10px 6px;
+  display:grid;
+  grid-template-columns:auto auto auto 1fr auto;
+  align-items:center;column-gap:10px;row-gap:1px;
+  overflow:hidden;
+}
+#fRoll{grid-column:1;grid-row:1}
+#apBox{grid-column:2;grid-row:1}
+#fPitch{grid-column:3;grid-row:1}
+.armblock{grid-column:3;grid-row:2;display:flex;align-items:center;gap:3px}
+.armstack{display:flex;flex-direction:column;line-height:1}
+.armstack .lcdlabel{font-size:8px;letter-spacing:0}
+#lblALERT{grid-column:4;grid-row:1/span 2;justify-self:center}
+.vsblock{grid-column:5;grid-row:1/span 2;display:flex;align-items:flex-end;gap:6px}
+body:not(.presel) .screen{grid-template-rows:auto}
+.seg-field{display:flex;gap:1px}
+.seg-field svg{display:block;height:34px;width:auto}
+@media(max-width:980px){.seg-field svg{height:27px}}
+@media(max-width:760px){
+  .seg-field svg{height:20px}
+  .unit-inner{gap:7px;padding:8px}
+  button.key{width:44px;font-size:11px}
+  .keys{gap:5px}
+  .keys .spacer{flex:0 0 8px}
+}
+.rightbank{display:flex;align-items:center;gap:8px}
+.unitlabels{display:flex;flex-direction:column;align-items:flex-start;gap:2px;white-space:nowrap}
+.unitlabels .lcdlabel{font-size:9px;letter-spacing:.04em}
+.altknob{width:70px;height:70px;cursor:ew-resize;touch-action:none;flex:0 0 auto}
+body:not(.presel) .presel-only{display:none}
+.lcdlabel{
+  font-family:"Arial Narrow",Arial,sans-serif;font-weight:700;font-size:10px;
+  letter-spacing:.06em;color:var(--lit-dim);
+}
+.lcdlabel.on{color:var(--lit);text-shadow:0 0 7px rgba(255,140,23,.75)}
+.apbox{
+  border:1.5px solid var(--lit-dim);border-radius:2px;padding:1px 4px;
+  font-family:"Arial Narrow",Arial,sans-serif;font-weight:700;font-size:13px;letter-spacing:.06em;
+  color:var(--lit-dim);
+}
+.apbox.on{border-color:var(--lit);color:var(--lit);text-shadow:0 0 8px rgba(255,140,23,.8);box-shadow:0 0 9px rgba(255,140,23,.28)}
+.ptblock{display:flex;flex-direction:column;align-items:center;gap:1px;margin-left:4px}
+.ptblock .arrow{font-size:9px;line-height:1;color:var(--lit-dim)}
+.ptblock .arrow.on{color:var(--lit);text-shadow:0 0 7px rgba(255,140,23,.8)}
+
+.trimkeys{display:flex;flex-direction:column;gap:6px;justify-content:center}
+.keys{grid-column:1 / -1;display:flex;align-items:center;gap:9px;margin-top:9px}
+.keys .spacer{flex:0 0 26px}
+button.key{
+  font-family:"Helvetica Neue Condensed","Arial Narrow",Arial,sans-serif;
+  font-stretch:condensed;font-weight:700;font-size:12px;letter-spacing:.04em;
+  color:var(--key-txt);
+  background:linear-gradient(var(--key),var(--key-lo));
+  border:1px solid #55544f;border-top-color:#e6e5e0;
+  border-radius:3px;
+  padding:6px 0;width:52px;
+  cursor:pointer;
+  box-shadow:0 2px 0 #4a4944,0 3px 5px rgba(0,0,0,.5);
+  transition:none;
+  -webkit-user-select:none;user-select:none;
+}
+button.key.wide{width:56px}
+button.key.trim{width:38px;padding:4px 0;font-size:11px}
+button.key:active,button.key.down{transform:translateY(2px);box-shadow:0 0 0 #4a4944,0 1px 3px rgba(0,0,0,.6)}
+button.key:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* ---------------- instruments ---------------- */
+.instruments{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  gap:20px;margin-bottom:24px;
+}
+.inst{
+  background:linear-gradient(#26292e,#1b1d21);
+  border:1px solid #0d0e10;border-radius:6px;padding:14px;
+  display:flex;flex-direction:column;align-items:center;gap:9px;
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 10px 22px rgba(0,0,0,.4);
+}
+.inst h2{
+  margin:0;font-family:"Arial Narrow",Arial,sans-serif;font-size:12px;font-weight:700;
+  letter-spacing:.09em;color:#9ea2a8;
+}
+.inst svg{width:100%;max-width:250px;height:auto;display:block}
+.readout{font-family:"Arial Narrow",Arial,sans-serif;font-size:12px;color:var(--ink-dim);text-align:center}
+.readout b{color:#e6e7e5;font-weight:700}
+
+/* ---------------- lower deck ---------------- */
+.deck{display:grid;grid-template-columns:1.05fr 1fr;gap:20px;align-items:start}
+@media(max-width:820px){.deck{grid-template-columns:1fr}}
+.card{
+  background:linear-gradient(#24272c,#1a1c20);
+  border:1px solid #0d0e10;border-radius:6px;padding:16px 16px 18px;
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset;
+}
+.card h2{
+  margin:0 0 12px;font-family:"Arial Narrow",Arial,sans-serif;font-size:12px;font-weight:700;
+  letter-spacing:.09em;color:#9ea2a8;
+}
+canvas#map{width:100%;height:auto;aspect-ratio:600/560;display:block;background:#101317;border:1px solid #0b0c0e;border-radius:4px}
+.maplegend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--ink-dim)}
+.maplegend i{display:inline-block;width:16px;height:2px;vertical-align:middle;margin-right:5px}
+
+.ctlrow{display:flex;align-items:center;gap:10px;margin-bottom:11px;flex-wrap:wrap}
+.ctlrow label{width:104px;flex:0 0 auto;color:var(--ink-dim);font-size:12.5px}
+.knob{display:flex;align-items:center;gap:0;border:1px solid #3a3e45;border-radius:4px;overflow:hidden}
+.knob button{
+  background:#2e3238;color:#dcdde0;border:0;padding:5px 11px;font-size:14px;cursor:pointer;line-height:1;
+}
+.knob button:hover{background:#3a3f47}
+.knob button:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+.knob output{
+  min-width:60px;text-align:center;padding:5px 6px;background:#15171a;color:#f0f1ef;
+  font-family:"Arial Narrow",Arial,sans-serif;font-size:15px;font-weight:700;letter-spacing:.05em;
+}
+select,input[type=range]{accent-color:var(--org)}
+select{
+  background:#15171a;color:#e7e8e6;border:1px solid #3a3e45;border-radius:4px;padding:5px 8px;font-size:13px;
+  font-family:inherit;
+}
+input[type=range]{width:150px}
+.pillrow{display:flex;gap:7px;flex-wrap:wrap}
+button.pill{
+  background:#2b2f35;color:#d9dade;border:1px solid #3d424a;border-radius:14px;
+  padding:5px 12px;font-size:12.5px;cursor:pointer;font-family:inherit;
+}
+button.pill:hover{background:#363b43}
+button.pill.on{background:var(--org);border-color:var(--org);color:#1a1207;font-weight:700}
+button.pill:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+.notes{margin-top:26px;border-top:1px solid var(--rule);padding-top:18px}
+.notes h2{font-family:"Arial Narrow",Arial,sans-serif;font-size:12px;letter-spacing:.09em;color:#9ea2a8;margin:0 0 10px}
+.notes .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:22px}
+.notes p{margin:0 0 9px;color:#a9adb2;font-size:13px;max-width:64ch}
+.notes dl{margin:0;font-size:13px;color:#a9adb2}
+.notes dt{font-weight:700;color:#dcdde0;margin-top:8px}
+.notes dd{margin:0 0 0 0}
+kbd{
+  background:#2c3037;border:1px solid #454a53;border-bottom-width:2px;border-radius:3px;
+  padding:1px 5px;font-family:inherit;font-size:11.5px;color:#e3e4e6;
+}
+.disclaim{margin-top:20px;font-size:12px;color:#6f747a;max-width:70ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="masthead">
+  <h1>KAP 140</h1>
+  <div class="pillrow" id="variantRow" style="margin-left:auto">
+    <button class="pill on" data-variant="basic">Two axis</button>
+    <button class="pill" data-variant="presel">Two axis + alt preselect</button>
+  </div>
+</header>
+
+<!-- ============ THE UNIT ============ -->
+<div class="unit-stage">
+  <div class="unit">
+    <div class="unit-inner">
+      <div class="brand">
+        <div>
+          <span class="bk">BENDIX/KING</span>
+          <div class="model">KAP 140</div>
+        </div>
+        <div class="annuncs">
+          <div class="annunc" id="annP"><i></i><span>P</span></div>
+          <div class="annunc" id="annR"><i></i><span>R</span></div>
+        </div>
+      </div>
+
+      <div class="screen" id="screen">
+        <div class="seg-field" id="fRoll"></div>
+        <div class="apbox" id="apBox">AP</div>
+        <div class="seg-field" id="fPitch"></div>
+        <div class="armblock presel-only">
+          <div class="seg-field" id="fArm"></div>
+          <div class="armstack">
+            <span class="lcdlabel" id="armA">A</span>
+            <span class="lcdlabel" id="armR">R</span>
+            <span class="lcdlabel" id="armM">M</span>
+          </div>
+        </div>
+        <div class="lcdlabel presel-only" id="lblALERT">ALERT</div>
+        <div class="vsblock">
+          <div class="seg-field" id="fNum"></div>
+          <div class="unitlabels">
+            <div class="lcdlabel" id="lblFPM">FPM</div>
+            <div class="lcdlabel presel-only" id="lblINHG">IN HG</div>
+            <div class="lcdlabel presel-only" id="lblHPA">HPA</div>
+          </div>
+          <div class="ptblock">
+            <span class="arrow" id="ptUp">&#9650;</span>
+            <span class="lcdlabel" id="lblPT">PT</span>
+            <span class="arrow" id="ptDn">&#9660;</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rightbank">
+        <div class="trimkeys">
+          <button class="key trim" id="btnUP" title="Vertical trim up">UP</button>
+          <button class="key trim" id="btnDN" title="Vertical trim down">DN</button>
+        </div>
+        <div class="trimkeys presel-only">
+          <button class="key trim" id="btnARM" title="Altitude arm">ARM</button>
+          <button class="key trim" id="btnBARO" title="Baro set; hold 2 s to change units">BARO</button>
+        </div>
+        <svg class="presel-only altknob" id="altKnob" viewBox="0 0 74 74"
+             role="img" aria-label="Altitude select knobs: outer sets thousands, inner sets hundreds"></svg>
+      </div>
+
+      <div class="keys">
+        <button class="key" id="btnAP" title="Press and hold 0.25 s to engage">AP</button>
+        <span class="spacer"></span>
+        <button class="key" id="btnHDG">HDG</button>
+        <button class="key" id="btnNAV">NAV</button>
+        <button class="key" id="btnAPR">APR</button>
+        <button class="key" id="btnREV">REV</button>
+        <button class="key" id="btnALT">ALT</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ INSTRUMENTS ============ -->
+<div class="instruments">
+  <div class="inst">
+    <h2>KI 525A HSI</h2>
+    <svg id="hsi" viewBox="0 0 260 260" role="img" aria-label="Horizontal situation indicator"></svg>
+    <div class="readout">HDG <b id="roHdg">—</b> &nbsp; BUG <b id="roBug">—</b> &nbsp; CRS <b id="roCrs">—</b></div>
+  </div>
+
+  <div class="inst">
+    <h2>Turn Coordinator</h2>
+    <svg id="tc" viewBox="0 0 260 260" role="img" aria-label="Turn coordinator"></svg>
+    <div class="readout">BANK <b id="roBank">—</b> &nbsp; TURN <b id="roRate">—</b></div>
+  </div>
+
+  <div class="inst">
+    <h2>Altimeter &amp; VSI</h2>
+    <svg id="alti" viewBox="0 0 260 260" role="img" aria-label="Altimeter and vertical speed indicator"></svg>
+    <div class="readout">ALT <b id="roAlt">—</b> &nbsp; VS <b id="roVs">—</b> &nbsp; TAS <b id="roTas">—</b></div>
+  </div>
+</div>
+
+<!-- ============ LOWER DECK ============ -->
+<div class="deck">
+  <div class="card">
+    <h2>Plan view</h2>
+    <canvas id="map" width="600" height="560"></canvas>
+    <div class="maplegend">
+      <span><i style="background:var(--mag)"></i>Selected course</span>
+      <span><i style="background:var(--org)"></i>Aircraft track</span>
+      <span><i style="background:var(--cyan)"></i>Navaid / threshold</span>
+      <span id="mapScale">Scale —</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Cockpit &amp; scenario</h2>
+
+    <div class="ctlrow">
+      <label for="bugKnob">Heading bug</label>
+      <div class="knob">
+        <button id="bugDn" aria-label="Heading bug left">&#8249;</button>
+        <output id="bugKnob">090&deg;</output>
+        <button id="bugUp" aria-label="Heading bug right">&#8250;</button>
+      </div>
+    </div>
+
+    <div class="ctlrow">
+      <label for="crsKnob">Course (OBS)</label>
+      <div class="knob">
+        <button id="crsDn" aria-label="Course left">&#8249;</button>
+        <output id="crsKnob">090&deg;</output>
+        <button id="crsUp" aria-label="Course right">&#8250;</button>
+      </div>
+    </div>
+
+    <div class="ctlrow">
+      <label for="navSrc">Nav source</label>
+      <select id="navSrc">
+        <option value="VOR">VOR</option>
+        <option value="LOC">Localizer (no GS)</option>
+        <option value="ILS">ILS (LOC + GS)</option>
+        <option value="GPS">GPS</option>
+      </select>
+    </div>
+
+    <div class="ctlrow">
+      <label for="turb">Turbulence</label>
+      <input type="range" id="turb" min="0" max="100" value="0">
+      <span class="readout" id="turbOut">off</span>
+    </div>
+
+    <div class="ctlrow">
+      <label>Sim rate</label>
+      <div class="pillrow" id="rateRow">
+        <button class="pill on" data-rate="1">1&times;</button>
+        <button class="pill" data-rate="2">2&times;</button>
+        <button class="pill" data-rate="4">4&times;</button>
+        <button class="pill" id="pause">Pause</button>
+      </div>
+    </div>
+
+    <div class="ctlrow" style="align-items:flex-start">
+      <label>Scenarios</label>
+      <div class="pillrow" id="scnRow">
+        <button class="pill" data-scn="climb">Takeoff &amp; climb</button>
+        <button class="pill" data-scn="enroute">Off airway, VOR</button>
+        <button class="pill" data-scn="ils">ILS from downwind</button>
+        <button class="pill" data-scn="gps">GPS course</button>
+        <button class="pill" data-scn="rev">Back course</button>
+      </div>
+    </div>
+
+    <div class="ctlrow" style="align-items:flex-start">
+      <label>Faults</label>
+      <div class="pillrow">
+        <button class="pill" id="failR">Roll axis (R)</button>
+        <button class="pill" id="failP">Pitch axis (P)</button>
+        <button class="pill" id="cycle">Cycle power</button>
+        <button class="pill" id="voiceBtn">Voice messages</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ NOTES ============ -->
+<div class="notes">
+  <h2>How this unit behaves</h2>
+  <div class="cols">
+    <div>
+      <p>Engaging: hold <b>AP</b> for a quarter second. The autopilot comes up in <b>ROL</b> and <b>VS</b>, capturing whatever vertical speed exists at the moment of the press. A single press while engaged disconnects it — the AP annunciator flashes for five seconds and the tone sounds for two.</p>
+      <p><b>HDG</b> toggles between heading hold and wing leveler. Arm <b>NAV</b>, <b>APR</b> or <b>REV</b> and the mode shows ARM until the computed capture point; HDG flashes for five seconds as a reminder to set the bug to the course. Capture happens inside roughly two to three dots. Pressing an armed or captured lateral mode button again drops back to ROL.</p>
+      <p>On an ILS with APR captured, the glideslope arms and then captures from below. The manual lists GS ARM in the roll display; it is shown here in the pitch field so both modes stay readable.</p>
+    </div>
+    <div>
+      <p><b>UP</b> and <b>DN</b> change the vertical reference. In VS each press is 100 ft/min, and holding ramps at about 300 ft/min per second. In ALT each press moves the reference 20 ft, and holding commands a 500 ft/min change with the reference resynchronised to the aircraft on release. The number field is blank in ALT — this unit has no altitude preselect.</p>
+      <dl>
+        <dt>Keyboard</dt>
+        <dd><kbd>1</kbd> AP (hold) · <kbd>2</kbd> HDG · <kbd>3</kbd> NAV · <kbd>4</kbd> APR · <kbd>5</kbd> REV · <kbd>6</kbd> ALT</dd>
+        <dd><kbd>&uarr;</kbd> <kbd>&darr;</kbd> vertical trim, or hand-flown pitch when disengaged</dd>
+        <dd><kbd>&larr;</kbd> <kbd>&rarr;</kbd> hand-flown bank when disengaged</dd>
+        <dd><kbd>[</kbd> <kbd>]</kbd> heading bug · <kbd>,</kbd> <kbd>.</kbd> course</dd>
+        <dd>On the preselect unit, click either side of the knob rings or scroll over them</dd>
+      </dl>
+    </div>
+  </div>
+  <p class="disclaim">Behaviour is modelled from the Bendix/King KAP 140 pilot's guide: mode logic, annunciations, trim rates, capture thresholds, and the altitude alerting and preselect section. The airframe, servos and navaid geometry are simplified. Use it to rehearse button sequences and mode transitions, not as a substitute for the aircraft's approved flight manual supplement.</p>
+
+  <div id="preselNotes" hidden>
+    <h2 style="margin-top:22px">Altitude preselect</h2>
+    <div class="cols">
+      <div>
+        <p>The concentric knobs set the altitude alerter reference: outer ring for thousands, inner for hundreds. Click the left or right side of either ring, or scroll over it. With the autopilot engaged, turning them arms altitude capture automatically — you don't need to press ARM. Establish a vertical speed toward the selected altitude and the unit captures it, ALT ARM extinguishes and ALT annunciates.</p>
+        <p>Alerting runs whether or not the autopilot is engaged. ALERT lights 1000 ft before the selected altitude and goes out 200 ft before it, with five short tones on the way in. Once you're established, drifting outside the 200 ft band brings ALERT back flashing, with another five tones, until you're 1000 ft away.</p>
+      </div>
+      <div>
+        <p>One window does three jobs. It normally shows the alerter altitude. Press UP or DN in VS and it switches to the VS command for three seconds — the first stroke only reveals the number, so it takes a second press to start changing the rate. Press BARO and it shows the pressure setting for three seconds, and the knobs adjust pressure instead of altitude for as long as that window is open. Hold BARO two seconds to swap between inches and hectopascals. The altitude hold reference is never displayed, which is why UP and DN still move it blind at 20 ft a press in ALT.</p>
+        <p>After the preflight test the baro setting flashes for entry. Dial it in with the knobs, or press BARO to accept what's shown. Until you do, the knobs are on pressure rather than altitude — once you've set or accepted it the display reverts and the knobs go back to the alerter altitude. Glideslope coupling blocks an altitude capture, so an ILS will not level you off at the preselected altitude.</p>
+        <p>Turn on voice messages to hear the optional callouts: "altitude", "leaving altitude", "autopilot" at disconnect, and the pitch trim warnings.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   14-segment display renderer
+   ========================================================= */
+const SEGMAP = {
+  '0':'abcdef','1':'bc','2':'abg1g2ed','3':'abcdg1g2','4':'fg1g2bc',
+  '5':'afg1g2cd','6':'afedcg1g2','7':'abc','8':'abcdefg1g2','9':'abcdfg1g2',
+  'A':'abcefg1g2','B':'abcdilg2','C':'adef','D':'abcdil','E':'adefg1g2',
+  'F':'aefg1g2','G':'acdefg2','H':'bcefg1g2','I':'adil','J':'bcde',
+  'K':'efg1jk','L':'def','M':'bcefhj','N':'bcefhk','O':'abcdef',
+  'P':'abefg1g2','Q':'abcdefk','R':'abefg1g2k','S':'acdfg1g2','T':'ail',
+  'U':'bcdef','V':'efjm','W':'bcefkm','X':'hjkm','Y':'hjl','Z':'adjm',
+  '-':'g1g2',' ':''
+};
+const ALLSEG = ['a','b','c','d','e','f','g1','g2','h','i','j','k','l','m'];
+const CW = 22, CH = 38;
+
+function hSeg(x1,x2,y,t){
+  return `${x1},${y+t/2} ${x1+t/2},${y} ${x2-t/2},${y} ${x2},${y+t/2} ${x2-t/2},${y+t} ${x1+t/2},${y+t}`;
+}
+function vSeg(x,y1,y2,t){
+  return `${x+t/2},${y1} ${x+t},${y1+t/2} ${x+t},${y2-t/2} ${x+t/2},${y2} ${x},${y2-t/2} ${x},${y1+t/2}`;
+}
+const T = 3.4;
+const GEOM = {
+  a : {p:hSeg(4,18,2,T)},
+  d : {p:hSeg(4,18,32.6,T)},
+  g1: {p:hSeg(4,10.4,17.3,T)},
+  g2: {p:hSeg(11.6,18,17.3,T)},
+  f : {p:vSeg(2,4,17.2,T)},
+  b : {p:vSeg(16.6,4,17.2,T)},
+  e : {p:vSeg(2,20.8,34,T)},
+  c : {p:vSeg(16.6,20.8,34,T)},
+  i : {p:vSeg(9.3,4,17.2,T)},
+  l : {p:vSeg(9.3,20.8,34,T)},
+  h : {l:[6.4,5.8,9.0,15.4]},
+  j : {l:[16.2,5.8,13.6,15.4]},
+  k : {l:[13.6,22.6,16.2,32.2]},
+  m : {l:[9.0,22.6,6.4,32.2]}
+};
+
+function makeCell(){
+  const NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox',`0 0 ${CW} ${CH}`);
+  svg.setAttribute('width',CW); svg.setAttribute('height',CH);
+  const cell={svg,seg:{}};
+  for(const k of ALLSEG){
+    const g=GEOM[k];
+    let el;
+    if(g.p){
+      el=document.createElementNS(NS,'polygon');
+      el.setAttribute('points',g.p);
+    }else{
+      el=document.createElementNS(NS,'line');
+      el.setAttribute('x1',g.l[0]);el.setAttribute('y1',g.l[1]);
+      el.setAttribute('x2',g.l[2]);el.setAttribute('y2',g.l[3]);
+      el.setAttribute('stroke-width',2.7);
+      el.setAttribute('stroke-linecap','round');
+    }
+    el.setAttribute('fill','none');
+    el.setAttribute('stroke','none');
+    svg.appendChild(el);
+    cell.seg[k]=el;
+  }
+  const dpEl=document.createElementNS(NS,'circle');
+  dpEl.setAttribute('cx',20.0); dpEl.setAttribute('cy',34.2); dpEl.setAttribute('r',1.7);
+  svg.appendChild(dpEl);
+  cell.dpEl=dpEl;
+  cell.dp=function(lit){
+    dpEl.setAttribute('fill', lit?'var(--lit)':'var(--lit-dim)');
+    dpEl.setAttribute('opacity', lit?1:0.5);
+    dpEl.style.filter = lit ? 'drop-shadow(0 0 3px rgba(255,140,23,.75))' : 'none';
+  };
+  cell.dp(false);
+  cell.paint=function(isLit){
+    for(const k of ALLSEG){
+      const lit=isLit(k);
+      const e=cell.seg[k];
+      if(e.tagName==='line') e.setAttribute('stroke', lit?'var(--lit)':'var(--lit-dim)');
+      else e.setAttribute('fill', lit?'var(--lit)':'var(--lit-dim)');
+      e.setAttribute('opacity', lit?1:0.5);
+      e.style.filter = lit ? 'drop-shadow(0 0 3px rgba(255,140,23,.75))' : 'none';
+    }
+  };
+  cell.set=function(ch){
+    const list = SEGMAP[ch] !== undefined ? SEGMAP[ch] : '';
+    cell.paint(k=>segIn(list,k));
+  };
+  cell.all=function(){ cell.paint(()=>true); };
+  return cell;
+}
+function segIn(list,k){
+  if(k==='g1') return list.indexOf('g1')>=0;
+  if(k==='g2') return list.indexOf('g2')>=0;
+  // strip g1/g2 tokens then look for single char
+  const stripped=list.replace(/g1/g,'').replace(/g2/g,'');
+  return stripped.indexOf(k)>=0;
+}
+
+function makeField(host,n){
+  const cells=[];
+  for(let i=0;i<n;i++){
+    const c=makeCell();
+    host.appendChild(c.svg);
+    cells.push(c);
+  }
+  return {
+    cells,
+    show(text){
+      const s=(text||'').padEnd(n,' ').slice(0,n);
+      for(let i=0;i<n;i++) cells[i].set(s[i].toUpperCase());
+    },
+    blank(){ for(const c of cells) c.set(' '); },
+    dp(i){ cells.forEach((c,k)=>c.dp(k===i)); },
+    test(){ for(const c of cells) c.all(); }
+  };
+}
+
+const fRoll  = makeField(document.getElementById('fRoll'),7);
+const fPitch = makeField(document.getElementById('fPitch'),7);
+const fNum   = makeField(document.getElementById('fNum'),5);
+const fArm   = makeField(document.getElementById('fArm'),3);
+
+/* =========================================================
+   State
+   ========================================================= */
+const S = {
+  // aircraft
+  hdg: 90, bank: 0, alt: 3000, vs: 0, tas: 110,
+  x: 0, y: 0,                 // nm, east / north of the navaid or threshold
+  // autopilot
+  power: 'PFT', pftStep: 0, pftT: 0,   // PFT -> TEST -> READY
+  engaged: false,
+  roll: 'ROL',                // ROL HDG NAV NAV_ARM APR APR_ARM REV REV_ARM
+  pitch: 'VS',                // VS ALT GS
+  gsArm: false, gsCap: false, armFromRol: true,
+  vsCmd: 0, refAlt: 3000,
+  // altitude preselect variant
+  variant: 'basic',            // 'basic' | 'presel'
+  selAlt: 5000, altArm: false, altAcq: false,
+  baro: 29.92, baroUnit: 'INHG', baroEdit: false, baroFlash: false,
+  numShow: 'ALT', numT: 0,     // ALT | VS | BARO
+  alertMode: 'off', alertMomT: 0, vsRevealed: false,
+  voice: false, trimVoiceT: 0,
+  hdgFlashT: 0, discFlashT: 0,
+  failP: false, failR: false, pInhibit: 0,
+  ptT: 0, ptDir: 0,
+  // cockpit
+  bug: 90, obs: 90, fc: 90,
+  navSrc: 'VOR',
+  turb: 0, rate: 1, paused: false,
+  // computed nav
+  dots: 0, toFrom: 1, navValid: true, gsDots: 0, gsValid: false,
+  altSlew: 0
+};
+
+/* =========================================================
+   Audio
+   ========================================================= */
+let actx=null;
+function tone(dur, kind){
+  try{
+    if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended') actx.resume();
+    const t0=actx.currentTime;
+    const g=actx.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(kind==='disc'?0.16:0.09,t0+0.02);
+    g.gain.setValueAtTime(kind==='disc'?0.16:0.09,t0+dur-0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    g.connect(actx.destination);
+    const o=actx.createOscillator();
+    o.type='square';
+    o.frequency.setValueAtTime(kind==='disc'?840:1100,t0);
+    if(kind==='disc'){
+      // gentle warble
+      for(let i=0;i<Math.floor(dur/0.1);i++){
+        o.frequency.setValueAtTime(i%2?700:880, t0+i*0.1);
+      }
+    }
+    o.connect(g); o.start(t0); o.stop(t0+dur+0.02);
+  }catch(e){}
+}
+
+function say(text){
+  if(!S.voice) return;
+  try{
+    if(!('speechSynthesis' in window)) return;
+    const u=new SpeechSynthesisUtterance(text);
+    u.rate=1.0; u.pitch=0.9; u.volume=0.85;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+function alertTones(){
+  for(let i=0;i<5;i++) setTimeout(()=>tone(0.09,'chime'), i*150);
+}
+
+/* =========================================================
+   Geometry helpers
+   ========================================================= */
+const D2R=Math.PI/180, R2D=180/Math.PI;
+const wrap360=a=>((a%360)+360)%360;
+const wrap180=a=>{a=wrap360(a); return a>180?a-360:a;};
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+
+function computeNav(){
+  const src=S.navSrc;
+  if(src==='VOR'){
+    const brgFrom = wrap360(Math.atan2(S.x,S.y)*R2D);
+    const d = wrap180(brgFrom - S.obs);
+    let dev, tf;
+    if(Math.abs(d)<=90){ dev=d; tf=-1; }                      // FROM
+    else { dev = wrap180(S.obs+180 - brgFrom); tf=1; }        // TO
+    const dist=Math.hypot(S.x,S.y);
+    S.navValid = dist>0.35;
+    S.dots = clamp(dev/2, -5, 5);      // 10 deg full scale, 5 dots
+    S.toFrom = tf;
+    S.gsValid=false; S.gsDots=0;
+  } else if(src==='GPS'){
+    const c=S.obs*D2R;
+    const ux=Math.sin(c), uy=Math.cos(c);
+    const xt = S.x*uy - S.y*ux;          // + = right of course
+    const along = S.x*ux + S.y*uy;
+    S.navValid=true;
+    S.dots = clamp(xt/0.2, -5, 5);       // 1.0 nm full scale
+    S.toFrom = along<0 ? 1 : -1;
+    S.gsValid=false; S.gsDots=0;
+  } else {
+    // LOC / ILS: antenna at origin, front course = S.fc.
+    // The beam is symmetric about the runway axis, so the same lobe sign applies
+    // on the back course side — which is exactly why back course sensing reverses.
+    const c=S.fc*D2R;
+    const ux=Math.sin(c), uy=Math.cos(c);
+    const along = S.x*ux + S.y*uy;       // negative = front course side
+    const xt = S.x*uy - S.y*ux;          // + = right of the front course inbound track
+    const axial = Math.max(Math.abs(along), 0.15);
+    const ang = Math.atan2(xt, axial)*R2D;
+    const range = Math.hypot(S.x,S.y);
+    S.navValid = range > 0.2 && range < 30;
+    S.dots = clamp(ang/0.5, -5, 5);      // 2.5 deg full scale, 5 dots
+    S.toFrom = 0;
+    if(src==='ILS'){
+      const dtg = -along;
+      const gsAng = Math.atan2(S.alt, Math.max(dtg,0.15)*6076.1)*R2D;
+      S.gsDots = clamp((gsAng-3.0)/0.14, -5, 5);
+      S.gsValid = dtg > 0.2 && dtg < 14 && S.alt > 0;
+    } else { S.gsValid=false; S.gsDots=0; }
+  }
+}
+
+// The autopilot follows the course datum the pilot has selected on the HSI.
+// S.fc is the facility's fixed front course and only shapes the beam geometry,
+// so setting the pointer to the wrong course degrades tracking, as it would in the aircraft.
+function activeCourse(){ return S.obs; }
+// deviation as the AP sees it (REV reverses the localizer)
+function apDots(){
+  const lateral = S.roll;
+  let d=S.dots;
+  if(lateral.startsWith('REV')) d=-d;
+  return d;
+}
+
+/* =========================================================
+   Autopilot logic
+   ========================================================= */
+function pftTick(dt){
+  S.pftT+=dt;
+  if(S.power==='PFT'){
+    S.pftStep=Math.min(8,Math.floor(S.pftT/0.45)+1);
+    if(S.pftT>=3.7){ S.power='TEST'; S.pftT=0; }
+  } else if(S.power==='TEST'){
+    if(S.pftT>=1.4){
+      S.power='READY'; S.pftT=0; S.pInhibit=4.0; tone(0.35,'chime');
+      if(S.variant==='presel') baroPrompt();
+    }
+  }
+}
+
+function armLateral(mode){
+  if(!S.engaged) return;
+  const armName=mode+'_ARM';
+  if(S.roll===mode||S.roll===armName){ S.roll='ROL'; S.armFromRol=true; S.gsArm=false; S.gsCap=false; return; }
+  const wasHdg = (S.roll==='HDG');
+  const near = Math.abs(S.dots)<2.5 && S.navValid;
+  S.armFromRol = !wasHdg;                  // ROL start = all-angle intercept
+  S.roll = near ? mode : armName;
+  if(!near && wasHdg) S.hdgFlashT = 5.0;   // reminder to reset the bug to the course
+  if(mode==='APR' && S.navSrc==='ILS'){ S.gsArm=true; S.gsCap=false; }
+  else { S.gsArm=false; S.gsCap=false; }
+}
+
+function engage(){
+  if(S.power!=='READY'||S.failR||S.failP||S.pInhibit>0) { tone(0.25,'disc'); return; }
+  S.engaged=true;
+  S.roll='ROL'; S.pitch='VS';
+  S.vsCmd = Math.round(S.vs/100)*100;
+  S.gsArm=false; S.gsCap=false; S.discFlashT=0;
+  if(S.variant==='presel'){ S.numShow='VS'; S.numT=3; S.vsRevealed=true; }
+}
+function disengage(auto){
+  if(!S.engaged) return;
+  S.engaged=false;
+  S.roll='ROL'; S.pitch='VS'; S.gsArm=false; S.gsCap=false; S.altSlew=0; S.altArm=false;
+  S.discFlashT=5.0;
+  tone(2.0,'disc');
+  say('autopilot');
+}
+
+/* Installations without remote baro input prompt for the setting after the
+   preflight test: the display flashes the baro value until the pilot either
+   dials it in with the knobs or accepts it with BARO. */
+function baroPrompt(){
+  S.numShow='BARO'; S.numT=0; S.baroEdit=true; S.baroFlash=true;
+}
+
+/* The alerter runs whether or not the autopilot is engaged. */
+function alerter(dt){
+  if(S.variant!=='presel'){ S.alertMode='off'; return; }
+  if(S.alertMomT>0) S.alertMomT=Math.max(0,S.alertMomT-dt);
+  const d=Math.abs(S.alt-S.selAlt);
+  if(d<=200){
+    if(!S.altAcq){ S.altAcq=true; S.alertMomT=1.2; }
+    S.alertMode = S.alertMomT>0 ? 'on' : 'off';
+  } else if(S.altAcq){
+    if(d>=1000){ S.altAcq=false; S.alertMode='off'; }
+    else {
+      if(S.alertMode!=='flash'){ alertTones(); say('leaving altitude'); }
+      S.alertMode='flash';
+    }
+  } else {
+    if(d<=1000){
+      if(S.alertMode!=='on'){ alertTones(); say('altitude'); }
+      S.alertMode='on';
+    } else S.alertMode='off';
+  }
+}
+
+function preselectCapture(){
+  if(S.variant!=='presel'||!S.engaged||!S.altArm) return;
+  if(S.gsCap||S.gsArm) return;           // glideslope coupling precludes an altitude capture
+  if(S.pitch!=='VS') return;
+  const d=S.selAlt-S.alt;
+  if(Math.sign(d)!==Math.sign(S.vs)||Math.abs(S.vs)<40) return;   // must be closing in VS
+  const lead=Math.abs(S.vs)*0.05+40;
+  if(Math.abs(d)<=lead){
+    S.altArm=false; S.pitch='ALT'; S.refAlt=S.selAlt;
+  }
+}
+
+function autopilot(dt){
+  if(S.failR && S.engaged) disengage(true);
+  if(S.failP && S.engaged) disengage(true);
+  if(S.pInhibit>0) S.pInhibit=Math.max(0,S.pInhibit-dt);
+  if(S.hdgFlashT>0) S.hdgFlashT=Math.max(0,S.hdgFlashT-dt);
+  if(S.discFlashT>0) S.discFlashT=Math.max(0,S.discFlashT-dt);
+  if(S.numT>0){ S.numT=Math.max(0,S.numT-dt);
+    if(S.numT===0){ S.numShow='ALT'; S.vsRevealed=false; S.baroEdit=false; } }
+  alerter(dt);
+  if(!S.engaged){ if(S.ptT>0) S.ptT=Math.max(0,S.ptT-dt*1.6); return; }
+  preselectCapture();
+
+  /* ---- lateral ---- */
+  const crs=activeCourse();
+  const d=apDots();
+
+  // capture test for armed modes
+  if(S.roll.endsWith('_ARM')){
+    const base=S.roll.slice(0,-4);
+    const closing = Math.abs(d) < 2.4;
+    if(closing && S.navValid){
+      S.roll=base;
+    }
+  }
+
+  let bankCmd=0;
+  const maxBank=22;
+  if(S.roll==='ROL'){
+    bankCmd=0;
+  } else if(S.roll==='HDG'||S.roll.endsWith('_ARM')){
+    // an armed mode keeps flying whatever lateral reference was active when it was armed
+    if(S.roll.endsWith('_ARM') && S.armFromRol){
+      bankCmd=0;                                   // all-angle intercept: hold present heading
+    } else {
+      const err=wrap180(S.bug-S.hdg);              // 45 deg intercept: fly the bug
+      bankCmd=clamp(err*1.15,-maxBank,maxBank);
+    }
+  } else {
+    // tracking NAV / APR / REV
+    const tight = (S.roll==='APR'||S.roll==='REV');
+    const gain = tight?7.5:5.5;
+    const corr = clamp(d*gain, -35, 35);        // intercept angle toward course
+    const trk  = S.roll==='REV' ? wrap360(crs+180) : crs;   // back course is flown reciprocal
+    const dsr  = wrap360(trk - corr);
+    const err  = wrap180(dsr - S.hdg);
+    bankCmd = clamp(err*(tight?1.5:1.2), -maxBank, maxBank);
+  }
+  // roll servo
+  const bankRate=6.0;
+  S.bank += clamp(bankCmd-S.bank, -bankRate*dt, bankRate*dt);
+
+  /* ---- glideslope arming / capture ---- */
+  if(S.navSrc!=='ILS'){ S.gsArm=false; S.gsCap=false; }
+  if(S.roll==='APR' && S.navSrc==='ILS' && !S.gsCap) S.gsArm=true;
+  if(S.gsArm && S.gsValid && S.gsDots<0.4 && S.gsDots>-1.2){
+    S.gsArm=false; S.gsCap=true; S.pitch='GS';
+  }
+  if(S.gsCap && (!S.gsValid || !(S.roll==='APR'))){ S.gsCap=false; S.pitch='VS'; S.vsCmd=Math.round(S.vs/100)*100; }
+
+  /* ---- vertical ---- */
+  let vsTarget;
+  if(S.pitch==='GS'){
+    const gsNom = -(S.tas*6076.1/60)*Math.tan(3*D2R);   // ft/min on a 3 deg path
+    vsTarget = clamp(gsNom - S.gsDots*130, -1200, 200);
+  } else if(S.pitch==='ALT'){
+    if(S.altSlew!==0){
+      vsTarget = 500*S.altSlew;
+      S.refAlt = S.alt;
+    } else {
+      vsTarget = clamp((S.refAlt-S.alt)*3.2, -700, 700);
+    }
+  } else {
+    vsTarget = S.vsCmd;
+  }
+  // pitch servo lag
+  const tau=2.6;
+  S.vs += (vsTarget-S.vs)*Math.min(1, dt/tau);
+
+  // pitch trim annunciation: sustained elevator demand
+  const demand = Math.abs(vsTarget-S.vs);
+  if(demand>260){
+    S.ptT+=dt; S.ptDir = (vsTarget>S.vs)?1:-1;
+    if(S.ptT>5 && S.trimVoiceT===0){ S.trimVoiceT=1; say('trim in motion'); }
+    if(S.ptT>15 && S.trimVoiceT===1){ S.trimVoiceT=2; say('check pitch trim'); }
+  }
+  else { S.ptT=Math.max(0,S.ptT-dt*1.6); if(S.ptT===0) S.trimVoiceT=0; }
+}
+
+/* =========================================================
+   Flight model
+   ========================================================= */
+function flight(dt){
+  if(S.turb>0){
+    const k=S.turb/100;
+    S.bank += (Math.random()-0.5)*10*k*dt;
+    S.vs   += (Math.random()-0.5)*260*k*dt;
+  }
+  S.bank=clamp(S.bank,-45,45);
+  const rate = 1091*Math.tan(S.bank*D2R)/S.tas;   // deg/s
+  S.hdg = wrap360(S.hdg + rate*dt);
+  S.alt += S.vs*dt/60;
+  if(S.alt<0){S.alt=0; if(S.vs<0)S.vs=0;}
+  const h=S.hdg*D2R;
+  const nmps=S.tas/3600;
+  S.x += Math.sin(h)*nmps*dt;
+  S.y += Math.cos(h)*nmps*dt;
+}
+
+/* =========================================================
+   Display
+   ========================================================= */
+const els={
+  apBox:document.getElementById('apBox'),
+  fpm:document.getElementById('lblFPM'),
+  inhg:document.getElementById('lblINHG'),
+  hpa:document.getElementById('lblHPA'),
+  alert:document.getElementById('lblALERT'),
+  armA:document.getElementById('armA'),
+  armR:document.getElementById('armR'),
+  armM:document.getElementById('armM'),
+  pt:document.getElementById('lblPT'),
+  ptUp:document.getElementById('ptUp'),
+  ptDn:document.getElementById('ptDn'),
+  annP:document.getElementById('annP'),
+  annR:document.getElementById('annR')
+};
+let blink=0;
+
+function rollText(){
+  switch(S.roll){
+    case 'ROL': return 'ROL';
+    case 'HDG': return (S.hdgFlashT>0 && blink<0.5)?'':'HDG';
+    case 'NAV': return 'NAV';   case 'NAV_ARM': return 'NAV ARM';
+    case 'APR': return 'APR';   case 'APR_ARM': return 'APR ARM';
+    case 'REV': return 'REV';   case 'REV_ARM': return 'REV ARM';
+  }
+  return '';
+}
+function pitchText(){
+  if(S.gsCap) return 'GS';
+  // the basic unit has one row, so an armed mode has to share the pitch field
+  if(S.variant!=='presel' && S.gsArm) return 'GS ARM';
+  return S.pitch==='ALT' ? 'ALT' : 'VS';
+}
+
+// Second row of the preselect display: what is armed, annunciated alongside
+// the active mode rather than in place of it.
+function armText(){
+  if(S.variant!=='presel') return '';
+  if(S.gsArm) return 'GS';
+  if(S.altArm) return 'ALT';
+  return '';
+}
+
+function numericContent(){
+  // Returns {text, dpIndex, fpm, inhg, hpa}. The preselect unit shares one window
+  // between alerter altitude, VS command and baro setting.
+  const off={text:'',dp:-1,fpm:false,inhg:false,hpa:false};
+  if(S.variant!=='presel'){
+    if(S.engaged && S.pitch==='VS'){
+      const v=S.vsCmd;
+      return {text:(v<0?'-':' ')+String(Math.abs(v)).padStart(4,' '),dp:-1,fpm:true,inhg:false,hpa:false};
+    }
+    return off;
+  }
+  if(S.numShow==='BARO'){
+    if(S.baroFlash && blink<0.4) return off;
+    if(S.baroUnit==='INHG'){
+      const n=Math.round(S.baro*100);                  // 2992
+      return {text:' '+String(n).padStart(4,'0'),dp:2,fpm:false,inhg:true,hpa:false};
+    }
+    return {text:String(Math.round(S.baro*33.8639)).padStart(5,' '),dp:-1,fpm:false,inhg:false,hpa:true};
+  }
+  if(S.numShow==='VS'){
+    const v=S.vsCmd;
+    return {text:(v<0?'-':' ')+String(Math.abs(v)).padStart(4,' '),dp:-1,fpm:true,inhg:false,hpa:false};
+  }
+  return {text:String(Math.round(S.selAlt)).padStart(5,' '),dp:-1,fpm:false,inhg:false,hpa:false};
+}
+
+function drawDisplay(){
+  const on = S.power!=='OFF';
+  const clearAll=()=>{
+    fRoll.blank(); fPitch.blank(); fNum.blank(); fNum.dp(-1); fArm.blank();
+    for(const k of ['apBox','fpm','inhg','hpa','alert','pt','ptUp','ptDn','armA','armR','armM']) els[k].classList.remove('on');
+    els.annP.classList.remove('on'); els.annR.classList.remove('on');
+  };
+  if(!on){ clearAll(); return; }
+
+  if(S.power==='PFT'){
+    clearAll();
+    fRoll.show('PFT '+S.pftStep);
+    return;
+  }
+  if(S.power==='TEST'){
+    fRoll.test(); fPitch.test(); fNum.test(); fNum.dp(0); fArm.test();
+    for(const k of ['apBox','fpm','alert','pt','ptUp','ptDn','armA','armR','armM'] ) els[k].classList.add('on');
+    els.inhg.classList.add('on'); els.hpa.classList.add('on');
+    els.annP.classList.add('on'); els.annR.classList.add('on');
+    return;
+  }
+
+  // READY
+  els.annP.classList.toggle('on', S.failP || S.pInhibit>0);
+  els.annR.classList.toggle('on', S.failR);
+
+  const armed = S.engaged ? armText() : '';
+  if(S.engaged){
+    fRoll.show(rollText());
+    fPitch.show(pitchText());
+    fArm.show(armed);
+    els.apBox.classList.add('on');
+  } else {
+    const flash = S.discFlashT>0 && blink<0.5;
+    fRoll.blank(); fPitch.blank(); fArm.blank();
+    els.apBox.classList.toggle('on', flash);
+  }
+  for(const k of ['armA','armR','armM']) els[k].classList.toggle('on', armed!=='');
+
+  const n=numericContent();
+  fNum.show(n.text); fNum.dp(n.dp);
+  els.fpm.classList.toggle('on',n.fpm);
+  els.inhg.classList.toggle('on',n.inhg);
+  els.hpa.classList.toggle('on',n.hpa);
+
+  const alertOn = S.variant==='presel' &&
+    (S.alertMode==='on' || (S.alertMode==='flash' && blink<0.5));
+  els.alert.classList.toggle('on', alertOn);
+
+  const ptOn = S.ptT>1.5 && blink<0.5;
+  els.pt.classList.toggle('on', S.ptT>1.5);
+  els.ptUp.classList.toggle('on', ptOn && S.ptDir>0);
+  els.ptDn.classList.toggle('on', ptOn && S.ptDir<0);
+}
+
+/* =========================================================
+   Instruments (SVG)
+   ========================================================= */
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){
+  const e=document.createElementNS(NS,tag);
+  for(const k in attrs) e.setAttribute(k,attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+
+/* ---- HSI ---- */
+const hsi=document.getElementById('hsi');
+let hsiCard,hsiBug,hsiCrs,hsiBar,hsiTo,hsiFr,hsiGsG,hsiGsPtr;
+(function buildHSI(){
+  el('circle',{cx:130,cy:130,r:126,fill:'#0e1114',stroke:'#3a3e45','stroke-width':4},hsi);
+  el('circle',{cx:130,cy:130,r:112,fill:'#14181c',stroke:'#000','stroke-width':1},hsi);
+
+  hsiCard=el('g',{},hsi);
+  for(let d=0;d<360;d+=5){
+    const maj=(d%30===0), med=(d%10===0);
+    const r1=104, r2=maj?86:(med?92:96);
+    const a=(d-90)*D2R;
+    el('line',{x1:130+104*Math.cos(a),y1:130+104*Math.sin(a),
+               x2:130+r2*Math.cos(a),y2:130+r2*Math.sin(a),
+               stroke:'#e9eaea','stroke-width':maj?2.2:1.2},hsiCard);
+    if(maj){
+      const lbl=(d===0)?'N':(d===90)?'E':(d===180)?'S':(d===270)?'W':String(d/10);
+      const t=el('text',{x:130+72*Math.cos(a),y:130+72*Math.sin(a),
+        fill:'#f0f1f1','font-size':16,'font-family':'Arial Narrow, Arial','font-weight':'700',
+        'text-anchor':'middle','dominant-baseline':'central',
+        transform:`rotate(${d} ${130+72*Math.cos(a)} ${130+72*Math.sin(a)})`},hsiCard);
+      t.textContent=lbl;
+    }
+  }
+  // course pointer group rotates with the card
+  hsiCrs=el('g',{},hsiCard);
+  el('path',{d:'M130 34 l7 12 h-4 v14 h-6 v-14 h-4 z',fill:'var(--yel)'},hsiCrs);
+  el('rect',{x:128.4,y:60,width:3.2,height:22,fill:'var(--yel)'},hsiCrs);
+  el('rect',{x:128.4,y:178,width:3.2,height:44,fill:'var(--yel)'},hsiCrs);
+  hsiBar=el('rect',{x:127.6,y:78,width:4.8,height:104,rx:2,fill:'var(--yel)'},hsiCrs);
+  for(let i=-2;i<=2;i++){
+    if(i===0) continue;
+    el('circle',{cx:130+i*22,cy:130,r:4.2,fill:'none',stroke:'#c9cbcb','stroke-width':1.6},hsiCrs);
+  }
+  hsiTo=el('path',{d:'M130 100 l8 13 h-16 z',fill:'var(--yel)'},hsiCrs);
+  hsiFr=el('path',{d:'M130 160 l8 -13 h-16 z',fill:'var(--yel)'},hsiCrs);
+
+  // heading bug rotates with card
+  hsiBug=el('g',{},hsiCard);
+  el('path',{d:'M120 24 h8 l2 8 h-6 l-2 -4 z M140 24 h-8 l-2 8 h6 l2 -4 z',fill:'var(--org)'},hsiBug);
+  el('rect',{x:119,y:22,width:22,height:6,fill:'var(--org)'},hsiBug);
+
+  // fixed aircraft symbol + lubber line
+  el('path',{d:'M130 112 v36 M114 132 h32 M122 146 h16',stroke:'#f5f5f3','stroke-width':3,fill:'none','stroke-linecap':'round'},hsi);
+  el('path',{d:'M130 8 l7 12 h-14 z',fill:'#f5f5f3'},hsi);
+
+  // glideslope scale on the right
+  hsiGsG=el('g',{},hsi);
+  el('line',{x1:238,y1:88,x2:238,y2:172,stroke:'#5a5f66','stroke-width':1.5},hsiGsG);
+  for(let i=-2;i<=2;i++){
+    if(i===0){ el('line',{x1:230,y1:130,x2:246,y2:130,stroke:'#c9cbcb','stroke-width':2},hsiGsG); continue; }
+    el('circle',{cx:238,cy:130+i*21,r:3.4,fill:'none',stroke:'#8f9499','stroke-width':1.4},hsiGsG);
+  }
+  hsiGsPtr=el('path',{d:'M228 130 l10 -7 l10 7 l-10 7 z',fill:'var(--mag)'},hsiGsG);
+})();
+
+function drawHSI(){
+  hsiCard.setAttribute('transform',`rotate(${-S.hdg} 130 130)`);
+  hsiBug.setAttribute('transform',`rotate(${S.bug} 130 130)`);
+  hsiCrs.setAttribute('transform',`rotate(${S.obs} 130 130)`);
+  const dx=-clamp(S.dots,-2.6,2.6)*22;   // right of course -> bar swings left
+  hsiBar.setAttribute('x',127.6+dx);
+  hsiBar.setAttribute('opacity',S.navValid?1:0.18);
+  hsiTo.setAttribute('opacity', (S.navValid&&S.toFrom>0)?1:0);
+  hsiFr.setAttribute('opacity', (S.navValid&&S.toFrom<0)?1:0);
+  hsiGsG.setAttribute('opacity', S.gsValid?1:0.22);
+  hsiGsPtr.setAttribute('transform',`translate(0 ${clamp(S.gsDots,-2.4,2.4)*21})`);
+}
+
+/* ---- Turn coordinator ---- */
+const tc=document.getElementById('tc');
+let tcPlane,tcBall;
+(function buildTC(){
+  el('circle',{cx:130,cy:130,r:126,fill:'#0e1114',stroke:'#3a3e45','stroke-width':4},tc);
+  el('circle',{cx:130,cy:130,r:112,fill:'#15191d'},tc);
+  const t1=el('text',{x:130,y:52,fill:'#cfd2d4','font-size':11,'font-family':'Arial Narrow, Arial','text-anchor':'middle','letter-spacing':'1.5'},tc);
+  t1.textContent='TURN COORDINATOR';
+  el('rect',{x:52,y:118,width:22,height:5,fill:'#e8e9e9'},tc);
+  el('rect',{x:186,y:118,width:22,height:5,fill:'#e8e9e9'},tc);
+  const l=el('text',{x:44,y:112,fill:'#cfd2d4','font-size':13,'font-family':'Arial Narrow, Arial','text-anchor':'middle'},tc); l.textContent='L';
+  const r=el('text',{x:216,y:112,fill:'#cfd2d4','font-size':13,'font-family':'Arial Narrow, Arial','text-anchor':'middle'},tc); r.textContent='R';
+
+  tcPlane=el('g',{},tc);
+  el('path',{d:'M130 108 v22',stroke:'#f2f2f0','stroke-width':5,'stroke-linecap':'round'},tcPlane);
+  el('path',{d:'M56 120 h148',stroke:'#f2f2f0','stroke-width':5,'stroke-linecap':'round'},tcPlane);
+  el('path',{d:'M108 138 h44',stroke:'#f2f2f0','stroke-width':4,'stroke-linecap':'round'},tcPlane);
+  el('circle',{cx:130,cy:120,r:7,fill:'#f2f2f0'},tcPlane);
+
+  // inclinometer
+  el('path',{d:'M92 186 a58 58 0 0 0 76 0 l0 16 a58 58 0 0 1 -76 0 z',fill:'#0a0c0e',stroke:'#4a4f56','stroke-width':1.5},tc);
+  el('line',{x1:122,y1:184,x2:120,y2:203,stroke:'#8f9499','stroke-width':1.5},tc);
+  el('line',{x1:138,y1:184,x2:140,y2:203,stroke:'#8f9499','stroke-width':1.5},tc);
+  tcBall=el('circle',{cx:130,cy:193,r:7,fill:'#1b1b1b',stroke:'#6f7379','stroke-width':1},tc);
+  const t2=el('text',{x:130,y:224,fill:'#a7abaf','font-size':10,'font-family':'Arial Narrow, Arial','text-anchor':'middle'},tc);
+  t2.textContent='2 MIN.';
+  const t3=el('text',{x:130,y:238,fill:'#8a8e93','font-size':9,'font-family':'Arial Narrow, Arial','text-anchor':'middle'},tc);
+  t3.textContent='NO PITCH INFORMATION';
+})();
+let ballPos=0;
+function drawTC(dt){
+  const rate=1091*Math.tan(S.bank*D2R)/S.tas;      // deg/s
+  const disp=clamp(rate/3.0,-1.8,1.8)*17;          // standard rate = index mark
+  tcPlane.setAttribute('transform',`rotate(${disp} 130 120)`);
+  const target=clamp(-rate*0.9,-1,1);
+  ballPos += (target-ballPos)*Math.min(1,dt*2.5);
+  tcBall.setAttribute('cx',130+ballPos*16);
+  tcBall.setAttribute('cy',193+Math.abs(ballPos)*1.6);
+}
+
+/* ---- Altimeter + VSI ---- */
+const alti=document.getElementById('alti');
+let altHand,altHandK,vsiHand,altDrum;
+(function buildAlt(){
+  el('circle',{cx:130,cy:130,r:126,fill:'#0e1114',stroke:'#3a3e45','stroke-width':4},alti);
+  el('circle',{cx:130,cy:130,r:112,fill:'#15191d'},alti);
+  for(let i=0;i<50;i++){
+    const a=(i*7.2-90)*D2R, maj=(i%5===0);
+    el('line',{x1:130+104*Math.cos(a),y1:130+104*Math.sin(a),
+               x2:130+(maj?88:96)*Math.cos(a),y2:130+(maj?88:96)*Math.sin(a),
+               stroke:'#e3e5e5','stroke-width':maj?2.2:1},alti);
+    if(maj){
+      const t=el('text',{x:130+74*Math.cos(a),y:130+74*Math.sin(a),fill:'#f0f1f1',
+        'font-size':17,'font-family':'Arial Narrow, Arial','font-weight':'700',
+        'text-anchor':'middle','dominant-baseline':'central'},alti);
+      t.textContent=String(i/5);
+    }
+  }
+  el('rect',{x:76,y:150,width:70,height:24,fill:'#05070a',stroke:'#4a4f56','stroke-width':1.2,rx:2},alti);
+  altDrum=el('text',{x:111,y:167,fill:'#f2f3f2','font-size':17,'font-family':'Arial Narrow, Arial',
+    'font-weight':'700','text-anchor':'middle','letter-spacing':'1'},alti);
+  altDrum.textContent='03000';
+
+  altHandK=el('path',{d:'M130 130 l-6 -6 l6 -56 l6 56 z',fill:'#f2f3f2'},alti);   // 1000 ft
+  altHand =el('path',{d:'M130 130 l-4.5 -8 l4.5 -84 l4.5 84 z',fill:'#f2f3f2'},alti); // 100 ft
+  el('circle',{cx:130,cy:130,r:7,fill:'#c9cbcb'},alti);
+
+  // inset VSI on the right side
+  el('circle',{cx:186,cy:130,r:35,fill:'#0a0c0e',stroke:'#4a4f56','stroke-width':1.2},alti);
+  for(let v=-2;v<=2;v++){
+    const a=v*40*D2R;
+    el('line',{x1:186+31*Math.sin(a),y1:130-31*Math.cos(a),x2:186+24*Math.sin(a),y2:130-24*Math.cos(a),
+      stroke:'#b7babd','stroke-width':Math.abs(v)===2?2:1.2},alti);
+  }
+  vsiHand=el('g',{},alti);
+  el('path',{d:'M186 130 l-2.8 -3 l2.8 -27 l2.8 27 z',fill:'var(--org)'},vsiHand);
+  el('circle',{cx:186,cy:130,r:3.4,fill:'#c9cbcb'},alti);
+  const vt=el('text',{x:186,y:180,fill:'#9ea2a6','font-size':9,'font-family':'Arial Narrow, Arial','text-anchor':'middle'},alti);
+  vt.textContent='VERT SPEED';
+})();
+function drawAlt(){
+  const a100=(S.alt%1000)/1000*360;
+  const a1000=(S.alt%10000)/10000*360;
+  altHand.setAttribute('transform',`rotate(${a100} 130 130)`);
+  altHandK.setAttribute('transform',`rotate(${a1000} 130 130)`);
+  altDrum.textContent=String(Math.max(0,Math.round(S.alt))).padStart(5,'0');
+  vsiHand.setAttribute('transform',`rotate(${clamp(S.vs/2000,-1,1)*80} 186 130)`);
+}
+
+/* ---- Plan view ---- */
+const map=document.getElementById('map');
+const mctx=map.getContext('2d');
+const trail=[];
+function drawMap(){
+  const W=map.width,H=map.height;
+  mctx.clearRect(0,0,W,H);
+  mctx.fillStyle='#101317'; mctx.fillRect(0,0,W,H);
+
+  const dist=Math.max(Math.hypot(S.x,S.y),3);
+  const span=Math.max(6,Math.min(30,dist*2.4));   // nm across
+  const px=W/span;
+  const cx=W/2, cy=H/2;
+  const toPx=(x,y)=>[cx+x*px, cy-y*px];
+
+  // range rings
+  mctx.strokeStyle='#1c2229'; mctx.lineWidth=1;
+  for(let r=5;r<=30;r+=5){
+    mctx.beginPath(); mctx.arc(cx,cy,r*px,0,7); mctx.stroke();
+  }
+
+  const isLoc=(S.navSrc==='LOC'||S.navSrc==='ILS');
+  const a=(isLoc?S.fc:S.obs)*D2R;
+  const ux=Math.sin(a), uy=Math.cos(a);
+
+  // course line through the origin
+  mctx.strokeStyle='#e88ac8'; mctx.lineWidth=2;
+  mctx.beginPath();
+  const p1=toPx(-ux*40,-uy*40), p2=toPx(ux*40,uy*40);
+  mctx.moveTo(p1[0],p1[1]); mctx.lineTo(p2[0],p2[1]);
+  mctx.stroke();
+  if(isLoc){
+    mctx.save(); mctx.setLineDash([5,5]); mctx.strokeStyle='rgba(232,138,200,.45)';
+    mctx.beginPath();
+    const b1=toPx(0,0), b2=toPx(ux*40,uy*40);
+    mctx.moveTo(b1[0],b1[1]); mctx.lineTo(b2[0],b2[1]);
+    mctx.stroke(); mctx.restore();
+  }
+
+  // facility
+  const o=toPx(0,0);
+  mctx.strokeStyle='#7fd4e8'; mctx.lineWidth=2;
+  if(isLoc){
+    mctx.save(); mctx.translate(o[0],o[1]); mctx.rotate(a);
+    mctx.strokeRect(-5,-2,10,26); mctx.restore();
+  }else{
+    mctx.beginPath();
+    for(let i=0;i<6;i++){
+      const t=i*60*D2R;
+      const X=o[0]+9*Math.sin(t), Y=o[1]-9*Math.cos(t);
+      i?mctx.lineTo(X,Y):mctx.moveTo(X,Y);
+    }
+    mctx.closePath(); mctx.stroke();
+  }
+
+  // trail
+  mctx.strokeStyle='rgba(242,144,58,.42)'; mctx.lineWidth=1.5;
+  mctx.beginPath();
+  trail.forEach((p,i)=>{ const q=toPx(p[0],p[1]); i?mctx.lineTo(q[0],q[1]):mctx.moveTo(q[0],q[1]); });
+  mctx.stroke();
+
+  // aircraft
+  const ap=toPx(S.x,S.y);
+  mctx.save(); mctx.translate(ap[0],ap[1]); mctx.rotate(S.hdg*D2R);
+  mctx.fillStyle='#f2903a';
+  mctx.beginPath();
+  mctx.moveTo(0,-11); mctx.lineTo(7,9); mctx.lineTo(0,5); mctx.lineTo(-7,9);
+  mctx.closePath(); mctx.fill();
+  mctx.restore();
+
+  document.getElementById('mapScale').textContent='Scale '+span.toFixed(0)+' nm across';
+}
+
+/* =========================================================
+   Loop
+   ========================================================= */
+let last=performance.now(), acc=0, trailT=0;
+function frame(now){
+  let dt=(now-last)/1000; last=now;
+  dt=Math.min(dt,0.25);
+  if(!S.paused) dt*=S.rate; else dt=0;
+  blink=(now/1000)%1;
+
+  acc+=dt;
+  while(acc>0.02){
+    const h=0.02;
+    if(S.power==='PFT'||S.power==='TEST') pftTick(h);
+    autopilot(h);
+    if(!S.engaged) manualPitchRoll(h);
+    flight(h);
+    computeNav();
+    acc-=h;
+  }
+  trailT+=dt;
+  if(trailT>1){ trail.push([S.x,S.y]); if(trail.length>420) trail.shift(); trailT=0; }
+
+  drawDisplay(); drawHSI(); drawTC(dt||0.016); drawAlt(); drawMap(); drawReadouts();
+  requestAnimationFrame(frame);
+}
+function drawReadouts(){
+  const f3=v=>String(Math.round(wrap360(v))).padStart(3,'0');
+  document.getElementById('roHdg').textContent=f3(S.hdg)+'\u00b0';
+  document.getElementById('roBug').textContent=f3(S.bug)+'\u00b0';
+  document.getElementById('roCrs').textContent=f3(activeCourse())+'\u00b0';
+  document.getElementById('roBank').textContent=(S.bank>=0?'R ':'L ')+Math.abs(S.bank).toFixed(0)+'\u00b0';
+  const rate=1091*Math.tan(S.bank*D2R)/S.tas;
+  document.getElementById('roRate').textContent=rate.toFixed(1)+'\u00b0/s';
+  document.getElementById('roAlt').textContent=Math.round(S.alt).toLocaleString()+' ft';
+  document.getElementById('roVs').textContent=(S.vs>=0?'+':'')+Math.round(S.vs/10)*10+' fpm';
+  document.getElementById('roTas').textContent=S.tas+' kt';
+}
+
+/* =========================================================
+   Manual flying when disengaged
+   ========================================================= */
+const keys={};
+function manualPitchRoll(dt){
+  if(keys.ArrowLeft)  S.bank=clamp(S.bank-14*dt,-35,35);
+  if(keys.ArrowRight) S.bank=clamp(S.bank+14*dt,-35,35);
+  if(keys.ArrowUp)    S.vs=clamp(S.vs+340*dt,-2500,2500);
+  if(keys.ArrowDown)  S.vs=clamp(S.vs-340*dt,-2500,2500);
+}
+
+/* =========================================================
+   Button handling
+   ========================================================= */
+function pressLateral(mode){
+  if(!S.engaged) return;
+  if(mode==='HDG'){
+    if(S.roll==='HDG') S.roll='ROL';
+    else { S.roll='HDG'; S.gsArm=false; S.gsCap=false; }
+    return;
+  }
+  armLateral(mode);
+}
+function pressALT(){
+  if(!S.engaged) return;
+  if(S.pitch==='ALT'){
+    S.pitch='VS'; S.vsCmd=Math.round(S.vs/100)*100;
+    // leaving altitude hold engages VS, which brings the command onto the
+    // shared display for three seconds so it can be trimmed straight away
+    if(S.variant==='presel'){ S.numShow='VS'; S.numT=3; S.vsRevealed=true; }
+  }
+  else { S.pitch='ALT'; S.refAlt=Math.round(S.alt); S.gsCap=false; }
+}
+
+// AP press-and-hold
+let apDownT=null, apTimer=null;
+const btnAP=document.getElementById('btnAP');
+function apDown(){
+  if(S.engaged){ disengage(false); return; }
+  apDownT=performance.now();
+  apTimer=setTimeout(()=>{ engage(); apTimer=null; },250);
+}
+function apUp(){ if(apTimer){ clearTimeout(apTimer); apTimer=null; } }
+btnAP.addEventListener('mousedown',apDown);
+btnAP.addEventListener('touchstart',e=>{e.preventDefault();apDown();},{passive:false});
+window.addEventListener('mouseup',apUp);
+window.addEventListener('touchend',apUp);
+
+// UP / DN with hold behaviour
+function trimStep(dir){
+  if(!S.engaged) return;
+  if(S.pitch==='VS'){
+    if(S.variant==='presel'){
+      // the first stroke only brings the VS command into the shared window
+      if(S.vsRevealed) S.vsCmd=clamp(S.vsCmd+dir*100,-1600,1600);
+      S.vsRevealed=true; S.numShow='VS'; S.numT=3;
+    } else {
+      S.vsCmd=clamp(S.vsCmd+dir*100,-1600,1600);
+    }
+  } else if(S.pitch==='ALT'){
+    S.refAlt=clamp(S.refAlt+dir*20,0,25000);
+  }
+}
+function trimHold(dir){
+  let t0=performance.now(), ramp=null;
+  trimStep(dir);
+  ramp=setInterval(()=>{
+    if(performance.now()-t0<800) return;
+    if(!S.engaged) return;
+    if(S.pitch==='VS'){
+      S.vsCmd=clamp(S.vsCmd+dir*30,-1600,1600);
+      S.vsCmd=Math.round(S.vsCmd/10)*10;
+      if(S.variant==='presel'){ S.vsRevealed=true; S.numShow='VS'; S.numT=3; }
+    } else if(S.pitch==='ALT'){
+      S.altSlew=dir;
+    }
+  },100);
+  return ()=>{ clearInterval(ramp); if(S.altSlew!==0){ S.altSlew=0; S.refAlt=Math.round(S.alt); }
+               if(S.pitch==='VS') S.vsCmd=Math.round(S.vsCmd/100)*100; };
+}
+function wireTrim(id,dir){
+  const b=document.getElementById(id);
+  let release=null;
+  const down=e=>{ if(e.cancelable)e.preventDefault(); if(release)release(); release=trimHold(dir); b.classList.add('down'); };
+  const up=()=>{ if(release){release();release=null;} b.classList.remove('down'); };
+  b.addEventListener('mousedown',down);
+  b.addEventListener('touchstart',down,{passive:false});
+  window.addEventListener('mouseup',up);
+  window.addEventListener('touchend',up);
+  b.addEventListener('mouseleave',up);
+}
+wireTrim('btnUP',1); wireTrim('btnDN',-1);
+
+document.getElementById('btnHDG').onclick=()=>pressLateral('HDG');
+document.getElementById('btnNAV').onclick=()=>pressLateral('NAV');
+document.getElementById('btnAPR').onclick=()=>pressLateral('APR');
+document.getElementById('btnREV').onclick=()=>pressLateral('REV');
+document.getElementById('btnALT').onclick=pressALT;
+
+/* ---- ARM, BARO and the concentric altitude select knobs ---- */
+function pressARM(){
+  if(S.variant!=='presel') return;
+  S.altArm=!S.altArm;
+}
+let baroHoldTimer=null, baroHeld=false, baroPressed=false;
+function baroDown(){
+  if(S.variant!=='presel') return;
+  baroHeld=false; baroPressed=true;
+  baroHoldTimer=setTimeout(()=>{
+    baroHeld=true;
+    S.baroUnit = S.baroUnit==='INHG' ? 'HPA' : 'INHG';
+    S.numShow='BARO'; S.numT=3; S.baroEdit=true;
+  },2000);
+}
+function baroUp(){
+  if(baroHoldTimer){ clearTimeout(baroHoldTimer); baroHoldTimer=null; }
+  if(!baroPressed) return;          // this mouseup belongs to some other control
+  baroPressed=false;
+  if(S.variant!=='presel'||baroHeld) return;
+  S.numShow='BARO'; S.numT=3; S.baroEdit=true; S.baroFlash=false;
+}
+document.getElementById('btnARM').onclick=pressARM;
+(function(){
+  const b=document.getElementById('btnBARO');
+  b.addEventListener('mousedown',baroDown);
+  b.addEventListener('touchstart',e=>{e.preventDefault();baroDown();},{passive:false});
+  window.addEventListener('mouseup',baroUp);
+  window.addEventListener('touchend',baroUp);
+})();
+
+function adjustKnob(coarse,dir){
+  if(S.variant!=='presel') return;
+  if(S.baroEdit){
+    S.numShow='BARO'; S.numT=3; S.baroFlash=false;
+    if(S.baroUnit==='INHG') S.baro=clamp(S.baro+dir*(coarse?0.10:0.01),27.50,31.50);
+    else S.baro=clamp(S.baro+dir*(coarse?10:1)/33.8639,27.50,31.50);
+    S.baro=Math.round(S.baro*100)/100;
+  } else {
+    S.selAlt=clamp(S.selAlt+dir*(coarse?1000:100),0,25000);
+    S.numShow='ALT'; S.numT=0; S.vsRevealed=false;
+    if(S.engaged) S.altArm=true;          // arming is automatic on selection when engaged
+    S.altAcq = Math.abs(S.alt-S.selAlt)<=200;
+  }
+}
+
+const knobSvg=document.getElementById('altKnob');
+let knobOuterG,knobInnerG,knobOuterA=0,knobInnerA=0;
+(function buildKnob(){
+  el('circle',{cx:37,cy:37,r:30,fill:'#16181c',stroke:'#0a0b0d','stroke-width':1},knobSvg);
+  knobOuterG=el('g',{},knobSvg);
+  el('circle',{cx:37,cy:37,r:28,fill:'#41454d',stroke:'#6a707a','stroke-width':1.2},knobOuterG);
+  for(let i=0;i<30;i++){
+    const a=i*(360/30)*D2R;
+    el('line',{x1:37+28*Math.sin(a),y1:37-28*Math.cos(a),x2:37+22*Math.sin(a),y2:37-22*Math.cos(a),
+      stroke:'#1b1e22','stroke-width':2,opacity:0.55},knobOuterG);
+  }
+  el('circle',{cx:37,cy:37,r:20.5,fill:'#15171b'},knobSvg);
+  knobInnerG=el('g',{},knobSvg);
+  el('circle',{cx:37,cy:37,r:16,fill:'#565b65',stroke:'#7d838d','stroke-width':1.2},knobInnerG);
+  for(let i=0;i<18;i++){
+    const a=i*20*D2R;
+    el('line',{x1:37+16*Math.sin(a),y1:37-16*Math.cos(a),x2:37+12*Math.sin(a),y2:37-12*Math.cos(a),
+      stroke:'#25282e','stroke-width':1.8,opacity:0.6},knobInnerG);
+  }
+  el('circle',{cx:37,cy:37,r:4.5,fill:'#1d2024'},knobSvg);
+})();
+
+function knobHit(e){
+  const r=knobSvg.getBoundingClientRect();
+  const px=((e.clientX!==undefined?e.clientX:e.touches[0].clientX)-r.left)/r.width*74;
+  const py=((e.clientY!==undefined?e.clientY:e.touches[0].clientY)-r.top)/r.height*74;
+  const dx=px-37, dy=py-37;
+  return {coarse:Math.hypot(dx,dy)>19, dir:dx>=0?1:-1};
+}
+knobSvg.addEventListener('mousedown',e=>{
+  e.preventDefault();
+  const h=knobHit(e);
+  adjustKnob(h.coarse,h.dir);
+  if(h.coarse){ knobOuterA+=h.dir*12; knobOuterG.setAttribute('transform',`rotate(${knobOuterA} 37 37)`); }
+  else { knobInnerA+=h.dir*18; knobInnerG.setAttribute('transform',`rotate(${knobInnerA} 37 37)`); }
+});
+knobSvg.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const h=knobHit(e);
+  adjustKnob(h.coarse, e.deltaY<0?1:-1);
+},{passive:false});
+
+/* =========================================================
+   Cockpit controls
+   ========================================================= */
+function fmt3(v){return String(Math.round(wrap360(v))).padStart(3,'0')+'\u00b0';}
+function refreshKnobs(){
+  document.getElementById('bugKnob').textContent=fmt3(S.bug);
+  document.getElementById('crsKnob').textContent=fmt3(S.obs);
+}
+function knob(id,delta){
+  const b=document.getElementById(id);
+  let iv=null;
+  const step=()=>{ delta(); refreshKnobs(); };
+  b.addEventListener('mousedown',()=>{ step(); iv=setInterval(step,90); });
+  b.addEventListener('touchstart',e=>{e.preventDefault(); step(); iv=setInterval(step,90);},{passive:false});
+  const stop=()=>{ if(iv){clearInterval(iv);iv=null;} };
+  window.addEventListener('mouseup',stop); window.addEventListener('touchend',stop);
+  b.addEventListener('mouseleave',stop);
+}
+knob('bugUp',()=>S.bug=wrap360(S.bug+1));
+knob('bugDn',()=>S.bug=wrap360(S.bug-1));
+knob('crsUp',()=>S.obs=wrap360(S.obs+1));
+knob('crsDn',()=>S.obs=wrap360(S.obs-1));
+
+document.getElementById('navSrc').onchange=e=>{
+  S.navSrc=e.target.value;
+  if(S.navSrc==='LOC'||S.navSrc==='ILS') S.fc=S.obs;
+  S.gsArm=false; S.gsCap=false;
+  if(S.pitch==='GS'){ S.pitch='VS'; S.vsCmd=Math.round(S.vs/100)*100; }
+};
+document.getElementById('turb').oninput=e=>{
+  S.turb=+e.target.value;
+  document.getElementById('turbOut').textContent=S.turb===0?'off':S.turb<35?'light':S.turb<70?'moderate':'heavy';
+};
+document.getElementById('rateRow').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.id==='pause'){ S.paused=!S.paused; b.classList.toggle('on',S.paused); b.textContent=S.paused?'Resume':'Pause'; return; }
+  S.rate=+b.dataset.rate;
+  [...e.currentTarget.querySelectorAll('[data-rate]')].forEach(x=>x.classList.toggle('on',x===b));
+});
+
+document.getElementById('variantRow').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle('on',x===b));
+  S.variant=b.dataset.variant;
+  document.body.classList.toggle('presel', S.variant==='presel');
+  S.altArm=false; S.altAcq=false; S.alertMode='off';
+  S.numShow='ALT'; S.numT=0; S.vsRevealed=false; S.baroEdit=false; S.baroFlash=false;
+  if(S.variant==='presel' && S.power==='READY') baroPrompt();
+  document.getElementById('preselNotes').hidden = S.variant!=='presel';
+});
+document.getElementById('voiceBtn').onclick=function(){
+  S.voice=!S.voice; this.classList.toggle('on',S.voice);
+  if(S.voice) say('voice messaging on');
+};
+document.getElementById('failR').onclick=function(){ S.failR=!S.failR; this.classList.toggle('on',S.failR); if(S.failR) disengage(true); };
+document.getElementById('failP').onclick=function(){ S.failP=!S.failP; this.classList.toggle('on',S.failP); if(S.failP) disengage(true); };
+document.getElementById('cycle').onclick=()=>{
+  S.engaged=false; S.roll='ROL'; S.pitch='VS'; S.gsArm=S.gsCap=false;
+  S.power='PFT'; S.pftT=0; S.pftStep=0; S.discFlashT=0;
+};
+
+/* ---- scenarios ---- */
+const SCN={
+  climb(){
+    Object.assign(S,{hdg:80,bank:0,alt:900,vs:700,x:0.4,y:1.2,bug:80,obs:80,navSrc:'VOR',fc:80,selAlt:5000});
+  },
+  enroute(){
+    Object.assign(S,{hdg:45,bank:0,alt:5500,vs:0,x:-7.5,y:-13,bug:45,obs:20,navSrc:'VOR',fc:20,selAlt:5500});
+  },
+  ils(){
+    Object.assign(S,{hdg:120,bank:0,alt:2000,vs:0,x:-12,y:2.0,bug:120,obs:90,fc:90,navSrc:'ILS',selAlt:2000});
+  },
+  gps(){
+    Object.assign(S,{hdg:230,bank:0,alt:4000,vs:0,x:5.5,y:9,bug:230,obs:200,navSrc:'GPS',fc:200,selAlt:4000});
+  },
+  rev(){
+    Object.assign(S,{hdg:240,bank:0,alt:3000,vs:0,x:12,y:2.0,bug:240,obs:90,fc:90,navSrc:'LOC',selAlt:3000});
+  }
+};
+document.getElementById('scnRow').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle('on',x===b));
+  S.engaged=false; S.roll='ROL'; S.pitch='VS'; S.gsArm=S.gsCap=false; S.discFlashT=0; S.ptT=0;
+  S.altArm=false; S.numShow='ALT'; S.numT=0; S.vsRevealed=false;
+  SCN[b.dataset.scn]();
+  S.refAlt=S.alt; S.vsCmd=Math.round(S.vs/100)*100;
+  S.altAcq=Math.abs(S.alt-S.selAlt)<=200; S.alertMode='off';
+  document.getElementById('navSrc').value=S.navSrc;
+  trail.length=0;
+  refreshKnobs();
+});
+
+/* ---- keyboard ---- */
+window.addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT') return;
+  keys[e.key]=true;
+  switch(e.key){
+    case '1': if(!e.repeat) apDown(); break;
+    case '2': pressLateral('HDG'); break;
+    case '3': pressLateral('NAV'); break;
+    case '4': pressLateral('APR'); break;
+    case '5': pressLateral('REV'); break;
+    case '6': pressALT(); break;
+    case '[': S.bug=wrap360(S.bug-1); refreshKnobs(); break;
+    case ']': S.bug=wrap360(S.bug+1); refreshKnobs(); break;
+    case ',': S.obs=wrap360(S.obs-1); refreshKnobs(); break;
+    case '.': S.obs=wrap360(S.obs+1); refreshKnobs(); break;
+    case 'ArrowUp': case 'ArrowDown':
+      e.preventDefault();
+      if(S.engaged && !e.repeat) trimStep(e.key==='ArrowUp'?1:-1);
+      break;
+    case 'ArrowLeft': case 'ArrowRight': e.preventDefault(); break;
+  }
+});
+window.addEventListener('keyup',e=>{
+  keys[e.key]=false;
+  if(e.key==='1') apUp();
+});
+
+/* ---- boot ---- */
+SCN.enroute();
+document.querySelector('#scnRow [data-scn="enroute"]').classList.add('on');
+S.refAlt=S.alt; refreshKnobs(); computeNav();
+document.getElementById('navSrc').value=S.navSrc;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 ---
 title: GSoC Blog 7 - Work Product Submission
 layout: post
+published: false
 permalink: /gsoc/final-report
 ---
 ## Introduction

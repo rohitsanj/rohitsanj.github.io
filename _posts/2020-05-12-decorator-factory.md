@@ -1,6 +1,7 @@
 ---
 title: Decorator Factory - How to pass arguments to decorators
 layout: post
+published: false
 ---
 _Skip to [pass arguments to decorators](#pass-arguments-to-decorators) if you already know what a decorator is_
 

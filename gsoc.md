@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Google Summer of Code Blogs
+published: false
 ---
 
 # Testbook - Google Summer of Code

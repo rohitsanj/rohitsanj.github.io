@@ -8,5 +8,3 @@
 layout: home
 title: My blog
 ---
-
-<a class="post-link" href="/gsoc">Google Summer of Code Blogs</a>
