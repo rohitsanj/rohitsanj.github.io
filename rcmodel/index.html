@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RC Aircraft Modeler</title>
+  <script type="module" crossorigin src="./assets/index-DIcbSqsj.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BvC57ViD.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M2 17l12-2 4-10h3l-2 10 9-1v3l-9 1 2 8h-3l-4-7-12-1z" fill="currentColor"/></svg>
+        <span>RC Aircraft Modeler</span>
+      </div>
+      <input id="design-name" class="name" aria-label="Design name" />
+      <label class="preset">Preset
+        <select id="preset"></select>
+      </label>
+      <div class="spacer"></div>
+      <button id="btn-save" class="ghost">Save design</button>
+      <label class="ghost button">Load design<input id="file-load" type="file" accept=".json,application/json" hidden /></label>
+    </header>
+
+    <div class="layout">
+      <aside id="form" class="form"></aside>
+
+      <main class="main">
+        <section id="summary" class="summary"></section>
+        <nav class="tabs" role="tablist">
+          <button role="tab" data-tab="model" class="active">3D model</button>
+          <button role="tab" data-tab="analysis">Balance &amp; performance</button>
+          <button role="tab" data-tab="sheets">Cut sheets</button>
+          <button role="tab" data-tab="build">Parts &amp; build</button>
+          <button role="tab" data-tab="fly">Fly</button>
+        </nav>
+
+        <section class="panel active" id="tab-model">
+          <div id="viewer" class="viewer"></div>
+          <div class="viewer-tools">
+            <label><input type="checkbox" id="xray" /> Show battery &amp; CG</label>
+            <span class="hint">Drag to orbit · scroll to zoom</span>
+          </div>
+        </section>
+
+        <section class="panel" id="tab-analysis"></section>
+        <section class="panel" id="tab-sheets"></section>
+        <section class="panel" id="tab-build"></section>
+
+        <section class="panel fly" id="tab-fly">
+          <div class="fly-view">
+            <div id="sim" class="sim"></div>
+            <div id="hud" class="hud"></div>
+            <div id="sticks" class="sticks">
+              <div class="stick"><i></i></div>
+              <div class="stick"><i></i></div>
+            </div>
+            <div id="sim-msg" class="sim-msg" hidden></div>
+          </div>
+          <aside id="tx" class="tx"></aside>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div id="print-root"></div>
+</body>
+</html>
